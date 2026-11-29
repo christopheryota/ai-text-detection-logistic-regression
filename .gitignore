@@ -1,0 +1,50 @@
+# Virtual environments and Python cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+instance/
+.secrets
+credentials.json
+
+# Datasets (download from Hugging Face instead)
+*.csv
+*.parquet
+data/
+datasets/
+**/rasbt/human-vs-ai-50k/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+*.ipynb
+
+# Editor and IDE folders
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs, temp files, build output
+*.log
+logs/
+tmp/
+temp/
+build/
+dist/
+*.egg-info/
+*.egg
+*.whl

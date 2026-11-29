@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verify AI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%233155cf'/%3E%3Cpath d='M8 16l3 3 7-7' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' fill='none'/%3E/svg%3e">
+<link rel="stylesheet" href="/static/css/style.css?v=3">
+<style>[hidden]{display:none !important}</style>
+<script>
+  (function() {
+    var saved = localStorage.getItem('verify-ai-theme');
+    var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (!saved) { localStorage.setItem('verify-ai-theme', dark ? 'dark' : 'light'); }
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#scan">Skip to scan</a>
+
+<header class="header">
+  <div class="header-inner">
+    <a class="wordmark" href="#" aria-label="Verify AI home">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="2" width="20" height="20" rx="6" />
+          <path d="M7 10l3 3 5-5" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" fill="none"/>
+        </svg>
+      </div>
+      <span>Verify <span class="brand-ai">AI</span></span>
+    </a>
+    <nav class="nav">
+      <a href="#scan">Scan</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <button class="theme-toggle theme-toggle-pill" id="themeToggle" aria-label="Switch theme" aria-pressed="false">
+      <span class="theme-icon-sun" aria-hidden="true">&#9728;</span>
+      <span class="theme-icon-moon" aria-hidden="true">&#9790;</span>
+    </button>
+  </div>
+</header>
+
+<main class="workspace" id="workspace">
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> AI writing detector</p>
+        <h1>Know what's <span class="accent-word">human</span>. Verify what's AI.</h1>
+        <p class="subtitle">Paste text to get a sentence-by-sentence report with an overall verdict, highlighted passages, and a word breakdown.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="input-section" id="scan">
+    <div class="card input-card">
+      <h2>Scan text</h2>
+      <textarea id="textInput" rows="12" spellcheck="false" placeholder="Paste text here…"></textarea>
+      <div class="counts"><span id="wordCount">0</span> words &middot; <span id="charCount">0</span> characters</div>
+      <div class="reliability-meter" id="reliabilityMeter" hidden>
+        <div class="reliability-bar" id="reliabilityBar"></div>
+        <p class="reliability-label" id="reliabilityLabel">Too short for a dependable read</p>
+        <p class="reliability-note" id="reliabilityNote">Under 80 words there is not enough signal for a dependable read.</p>
+      </div>
+      <div class="sample-menu" id="sampleMenu" hidden>
+        <button class="button ghost sample-btn" data-sample="ai">AI-style example</button>
+        <button class="button ghost sample-btn" data-sample="casual">Casual example</button>
+        <button class="button ghost sample-btn" data-sample="formal">Formal example</button>
+      </div>
+      <div class="input-actions">
+        <button class="button ghost" id="sampleButton">Try a sample</button>
+        <button class="button ghost" id="clearButton">Clear</button>
+        <button class="button primary" id="scanButton" type="button">
+          <span class="btn-label">Scan text</span>
+          <span class="btn-spinner" id="btnSpinner" aria-hidden="true"></span>
+          <span class="btn-progress" id="btnProgress"></span>
+        </button>
+      </div>
+      <p class="hint">Ctrl/Cmd + Enter to scan &middot; Max 30,000 characters</p>
+    </div>
+  </section>
+
+  <section class="result-section" id="report" aria-label="Analysis report" hidden>
+    <div class="card result-card">
+      <div class="result-actions">
+        <button class="button ghost" id="rescanButton">Scan another</button>
+        <button class="button ghost" id="copyButton">Copy summary</button>
+        <button class="button ghost" id="downloadButton">Download report</button>
+        <button class="button ghost" id="printButton">Print / Save as PDF</button>
+      </div>
+
+      <!-- (1) Report header -->
+      <div class="report-header">
+        <h1 class="report-title" id="reportTitle">Report title</h1>
+        <div class="report-meta">
+          <span class="report-meta-item" id="reportDate">—</span>
+          <span class="report-meta-item" id="reportWords">0 words</span>
+          <span class="report-meta-item" id="reportReadTime">~1 min read</span>
+          <span class="report-meta-item" id="reportPassages">0 passages</span>
+        </div>
+      </div>
+
+      <!-- (2) Lead statement + spectrum -->
+      <div class="lead-block">
+        <p class="lead-statement" id="leadStatement">Very likely human-written</p>
+        <p class="lead-confidence" id="leadConfidence">The model is 100% confident this is human-written.</p>
+      </div>
+
+      <div class="spectrum-block">
+        <h3 class="spectrum-title">Human &nbsp;&middot;&nbsp; Mixed &nbsp;&middot;&nbsp; AI</h3>
+        <div class="spectrum" id="spectrum" role="img" aria-label="AI likelihood spectrum position">
+          <div class="spectrum-track" id="spectrumTrack"></div>
+          <div class="spectrum-range" id="spectrumRange"></div>
+          <div class="spectrum-tick" id="tick30"></div>
+          <div class="spectrum-tick" id="tick70"></div>
+          <div class="spectrum-marker" id="spectrumMarker" aria-label="Overall AI likelihood">
+            <span class="marker-pct" id="markerPct">0%</span>
+          </div>
+        </div>
+        <div class="spectrum-labels">
+          <span class="spectrum-label human">Human</span>
+          <span class="spectrum-label mixed">Mixed</span>
+          <span class="spectrum-label ai">AI</span>
+        </div>
+        <div class="passage-strip" id="passageStrip" aria-label="Passage scores"></div>
+      </div>
+
+      <!-- Score vs passage mix consistency -->
+      <div class="score-mix">
+        <div class="score-mix-item">
+          <span class="score-mix-label">Whole-text score</span>
+          <span class="score-mix-value" id="scoreMixOverall">0%</span>
+        </div>
+        <div class="score-mix-divider"></div>
+        <div class="score-mix-item">
+          <span class="score-mix-label">Passage mix</span>
+          <span class="score-mix-value" id="scoreMixPassage">—</span>
+        </div>
+        <p class="score-mix-note" id="scoreMixNote" hidden></p>
+      </div>
+
+      <!-- (3) Evidence cards -->
+      <div class="evidence-block">
+        <h3 class="evidence-title">Why the model leaned this way</h3>
+        <p class="evidence-balance" id="evidenceBalance">AI-leaning signals account for about 50% of the total push.</p>
+        <div class="evidence-groups">
+          <div class="evidence-group">
+            <h4 class="evidence-group-title">Signals pointing to AI</h4>
+            <div class="evidence-cards" id="evidenceAI"></div>
+          </div>
+          <div class="evidence-group">
+            <h4 class="evidence-group-title">Signals pointing to human</h4>
+            <div class="evidence-cards" id="evidenceHuman"></div>
+          </div>
+        </div>
+        <p class="evidence-summary" id="evidenceSummary">The signals offset each other.</p>
+      </div>
+
+      <!-- (4) Highlighted document -->
+      <div class="document-section">
+        <div class="doc-header">
+          <h3>Document viewer</h3>
+        </div>
+        <p class="color-legend"><strong>What the colors mean:</strong> <span class="legend-dot human"></span> leans human &nbsp; <span class="legend-dot mixed"></span> mixed &nbsp; <span class="legend-dot ai"></span> leans AI. Tint strength grows with the passage score.</p>
+        <div class="document" id="document" dir="auto"></div>
+      </div>
+
+      <!-- Flagged passages panel -->
+      <div class="flagged-panel" id="flaggedPanel" hidden>
+        <div class="flagged-header">
+          <h3>Flagged passages</h3>
+          <div class="flagged-sort">
+            <label for="flaggedSort">Sort:</label>
+            <select class="button ghost" id="flaggedSort">
+              <option value="strength">By strength</option>
+              <option value="position">By position</option>
+            </select>
+          </div>
+        </div>
+        <div class="flagged-list" id="flaggedList"></div>
+      </div>
+
+      <!-- (5) Writing profile -->
+      <div class="writing-profile-block" id="writingProfileBlock" hidden>
+        <h3 class="writing-profile-title">Writing profile</h3>
+        <p class="writing-profile-note">Context, not used by the model</p>
+        <div class="writing-profile-grid" id="writingProfileGrid"></div>
+        <ul class="observations-list" id="observationsList"></ul>
+      </div>
+
+      <!-- (6) How this result was reached -->
+      <div class="how-reached-block" id="howReachedBlock" hidden>
+        <h3 class="how-reached-title">How this result was reached</h3>
+        <div class="how-reached-steps" id="howReachedSteps"></div>
+      </div>
+
+      <div class="meta">
+        <div class="meta-item"><span class="meta-value" id="metaWords">0</span><span class="meta-name">words</span></div>
+        <div class="meta-item"><span class="meta-value" id="metaPassages">0</span><span class="meta-name">passages flagged</span></div>
+      </div>
+
+      <!-- (7) Collapsed technical details -->
+      <details class="technical-details" id="technicalDetails">
+        <summary>Technical details</summary>
+        <div class="technical-content">
+          <div class="tech-row">
+            <span class="tech-label">Raw score</span>
+            <span class="tech-value" id="techRawScore">0</span>
+          </div>
+          <div class="tech-row">
+            <span class="tech-label">Human threshold</span>
+            <span class="tech-value" id="techThreshHuman">30</span>
+          </div>
+          <div class="tech-row">
+            <span class="tech-label">Mixed threshold</span>
+            <span class="tech-value" id="techThreshMixed">70</span>
+          </div>
+          <div class="tech-row">
+            <span class="tech-label">Baseline contribution</span>
+            <span class="tech-value" id="techBaseline">0</span>
+          </div>
+          <div class="tech-section">
+            <h4>Top contributing features</h4>
+            <table class="tech-table">
+              <thead><tr><th>Feature</th><th>Weight</th><th>Value</th><th>Contribution</th><th>Direction</th></tr></thead>
+              <tbody id="techFeatures"></tbody>
+            </table>
+          </div>
+          <div class="tech-section">
+            <h4>Per-passage scores</h4>
+            <div id="techPassages"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Rescan delta card -->
+      <div class="delta-card" id="deltaCard" hidden>
+        <h3 class="delta-title">Scan comparison</h3>
+        <div class="delta-row">
+          <span class="delta-label">Score change</span>
+          <span class="delta-value" id="deltaScore">—</span>
+        </div>
+        <div class="delta-row">
+          <span class="delta-label">Evidence strength</span>
+          <span class="delta-value" id="deltaStrength">—</span>
+        </div>
+        <div class="delta-row">
+          <span class="delta-label">Flagged passages</span>
+          <span class="delta-value" id="deltaFlagged">—</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="empty-state" id="emptyState">
+    <div class="empty-preview" aria-hidden="true">
+      <div class="empty-spectrum">
+        <div class="empty-spectrum-bar"></div>
+        <div class="empty-marker"></div>
+      </div>
+      <div class="empty-strip">
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+        <div class="empty-block"></div>
+      </div>
+      <div class="empty-evidence">
+        <div class="empty-card"></div>
+        <div class="empty-card"></div>
+        <div class="empty-card"></div>
+      </div>
+    </div>
+    <p class="empty-title">Your evidence report appears here</p>
+    <p class="empty-sub">Paste text and scan to see the overall verdict, spectrum position, highlighted passages, and writing signals.</p>
+  </section>
+
+  <section class="recent" id="recentSection" aria-label="Recent scans">
+    <div class="recent-header">
+      <h2>Recent scans</h2>
+      <a class="recent-clear" id="recentClear" href="#">Clear history</a>
+    </div>
+    <div class="recent-list" id="recentList">
+      <p class="recent-empty">No recent scans.</p>
+    </div>
+  </section>
+
+  <section class="how-it-works" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <h2>How it works</h2>
+        <p>Paste text, scan it, and review the passage-by-passage report.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M3 4h18v2H3V4zm0 22h18v-2H3v2zM7 10l5 5 5-5M7 14l5-5 5 5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h4>Paste text</h4>
+          <p>Paste your text into the box above.</p>
+        </div>
+        <div class="step">
+          <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M3 4h18v2H3V4zm0 22h18v-2H3v2zM7 10l5 5 5-5M7 14l5-5 5 5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h4>Scan passage by passage</h4>
+          <p>Text is split into windows and each one is scored.</p>
+        </div>
+        <div class="step">
+          <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h4>Review the report</h4>
+          <p>See the overall score, breakdown, and highlighted passages.</p>
+        </div>
+      </div>
+      <p class="pipeline-note">Verify AI is powered by logistic regression and a TF-IDF text-analysis pipeline.</p>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="container">
+      <div class="section-header">
+        <h2>FAQ</h2>
+      </div>
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-button" aria-expanded="false" aria-controls="faq-2">What text works best?</button>
+          <div class="accordion-panel hidden" id="faq-2"><p>Longer, formal English prose works best. Short messages, code, lists, and poetry are less reliable.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-button" aria-expanded="false" aria-controls="faq-3">Why is short text less reliable?</button>
+          <div class="accordion-panel hidden" id="faq-3"><p>Under 80 words there is not enough signal for the features to stabilize. Results are still shown but flagged as short text.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-button" aria-expanded="false" aria-controls="faq-4">Does it store my text?</button>
+          <div class="accordion-panel hidden" id="faq-4"><p>No. Scored text is never saved on the server. Your recent-scan history stays only in your browser.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="accordion-button" aria-expanded="false" aria-controls="faq-5">Can it be wrong?</button>
+          <div class="accordion-panel hidden" id="faq-5"><p>Yes. Detectors can flag human writing as AI and miss AI writing. Use it as one signal among many.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <div class="logo-mark-small" aria-hidden="true">
+        <svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="4" /><path d="M6 10l3 3 5-5" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"/></svg>
+      </div>
+      <span>Verify AI</span>
+    </div>
+    <p class="footer-note">Verify AI is powered by logistic regression and a TF-IDF text-analysis pipeline.</p>
+    <nav class="footer-nav">
+      <a href="#scan">Scan</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Popover for highlight hover -->
+<div class="popover" id="popover" role="tooltip" aria-hidden="true">
+  <div class="popover-arrow" id="popoverArrow" aria-hidden="true"></div>
+  <div class="popover-content">
+    <div class="popover-header">
+      <span class="popover-label" id="popoverLabel">Passage</span>
+      <span class="popover-score" id="popoverScore">0%</span>
+    </div>
+    <p class="popover-summary" id="popoverSummary"></p>
+    <div class="popover-signals" id="popoverSignals"></div>
+  </div>
+</div>
+
+<!-- History drawer -->
+<div class="dialog" id="historyDrawer" hidden aria-modal="true" role="dialog" aria-label="Scan history">
+  <div class="dialog-content history-dialog">
+    <h3>Scan history</h3>
+    <p class="history-note">Stored only in your browser, never on the server.</p>
+    <div class="history-actions" style="display:flex;gap:var(--space-2);margin-bottom:var(--space-3);flex-wrap:wrap;">
+      <button class="button ghost" id="historyClear">Clear all</button>
+      <button class="button ghost" id="historyCompare">Compare two</button>
+      <button class="button primary" id="historyClose">Close</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div class="history-compare" id="historyCompareSection" hidden>
+      <h4>Compare two scans</h4>
+      <div class="history-compare-pairs" id="historyComparePairs"></div>
+      <button class="button ghost" id="historyCompareCancel">Cancel compare</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export dialog -->
+<div class="dialog" id="exportDialog" hidden aria-modal="true" role="dialog" aria-label="Export report">
+  <div class="dialog-content export-dialog">
+    <h3>Export report</h3>
+    <div class="export-options">
+      <button class="button ghost export-btn" id="exportHtml">Download HTML report</button>
+      <button class="button ghost export-btn" id="exportData">Download data (JSON)</button>
+      <button class="button ghost export-btn" id="exportCopy">Copy summary</button>
+      <button class="button ghost export-btn" id="exportPrint">Print / Save as PDF</button>
+    </div>
+    <button class="button primary" id="exportClose">Close</button>
+  </div>
+</div>
+
+<!-- Keyboard shortcuts dialog -->
+<div class="dialog" id="shortcutsDialog" hidden aria-modal="true" role="dialog" aria-label="Keyboard shortcuts">
+  <div class="dialog-content">
+    <h3>Keyboard shortcuts</h3>
+    <ul class="shortcuts-list">
+      <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd><span>Scan text</span></li>
+      <li><kbd>J</kbd><span>Next flagged passage</span></li>
+      <li><kbd>K</kbd><span>Previous flagged passage</span></li>
+      <li><kbd>?</kbd><span>Show keyboard shortcuts</span></li>
+      <li><kbd>Escape</kbd><span>Close popover or dialog</span></li>
+    </ul>
+    <button class="button primary" id="shortcutsClose">Close</button>
+  </div>
+</div>
+
+<script defer src="/static/js/app.js?v=3"></script>
+</body>
+</html>
